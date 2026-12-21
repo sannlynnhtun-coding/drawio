@@ -79,7 +79,7 @@ The application loads a snapshot of the selected file. Use **File > Save As** to
 
 The **Desktop macOS and Linux** Actions workflow builds and tests natively on macOS Apple Silicon, macOS Intel, and Ubuntu 24.04 x64. It produces native packages and per-package SHA-256 files as workflow artifacts. Download the successful artifacts and attach them to the matching GitHub release; do not publish a package from a failed build.
 
-Apple Silicon builds use the `macos-26` runner after repeated `macos-15` runner-capacity failures. The deployment target remains macOS 14; packaging checks that the executable is arm64.
+Apple Silicon artifacts default to cross-building `aarch64-apple-darwin` on the `macos-15-intel` runner because native ARM runners have repeatedly been unavailable. Unit tests run on the runner's Intel architecture; this does not verify execution on Apple Silicon. For native ARM build and tests, manually dispatch the workflow with `arm64_runner: native-arm64` to use `macos-26`. The deployment target remains macOS 14; packaging checks that the executable is arm64.
 
 - macOS 14+: `Drawio-macOS-arm64.dmg` and `Drawio-macOS-x64.dmg`. Drag Drawio.app to Applications. The bundle registers `.drawio` documents with Finder and uses the system WKWebView. Packages are ad-hoc signed, not Developer ID signed or notarized; Gatekeeper may block downloaded builds.
 - Ubuntu 24.04 x64: `Drawio-Linux-x64.deb`. Install with `sudo apt install ./Drawio-Linux-x64.deb`. The package registers the desktop launcher, icon, and `.drawio` MIME type without forcing a default application. It requires GTK 3, WebKitGTK 4.1, Vulkan, and an X11 or XWayland desktop. Required system packages must be installed before offline use; the DEB is not a fully self-contained runtime bundle.

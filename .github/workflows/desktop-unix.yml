@@ -2,6 +2,14 @@ name: Desktop macOS and Linux
 
 on:
   workflow_dispatch:
+    inputs:
+      arm64_runner:
+        description: 'Apple Silicon build mode (cross-build tests run on Intel)'
+        type: choice
+        options:
+          - intel-cross-build
+          - native-arm64
+        default: intel-cross-build
   push:
     branches: [dev]
     paths:
@@ -18,9 +26,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-26
+          - runner: ${{ inputs.arm64_runner == 'native-arm64' && 'macos-26' || 'macos-15-intel' }}
             platform: macOS
             arch: arm64
+            target: aarch64-apple-darwin
           - runner: macos-15-intel
             platform: macOS
             arch: x64
@@ -35,6 +44,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -50,9 +61,11 @@ jobs:
             libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libvulkan-dev \
             libfontconfig1-dev libasound2-dev libssl-dev libzstd-dev \
             desktop-file-utils dpkg-dev xvfb xdotool x11-utils wmctrl openbox mesa-vulkan-drivers
-      - name: Build and test
+      - name: Build application
+        run: cargo build --release --locked --manifest-path rust-desktop/Cargo.toml ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
+      - name: Unit tests on runner architecture
         run: |
-          cargo build --release --locked --manifest-path rust-desktop/Cargo.toml
+          uname -m
           cargo test --release --locked --manifest-path rust-desktop/Cargo.toml
       - name: Linux close and cancel smoke test
         if: runner.os == 'Linux'
@@ -69,7 +82,7 @@ jobs:
             rust-desktop/target/release/Drawio
             /tmp/drawio-*.log
       - name: Package and validate
-        run: python3 rust-desktop/package_unix.py --binary rust-desktop/target/release/Drawio --arch '${{ matrix.arch }}'
+        run: python3 rust-desktop/package_unix.py --binary rust-desktop/target/${{ matrix.target && format('{0}/', matrix.target) || '' }}release/Drawio --arch '${{ matrix.arch }}'
       - uses: actions/upload-artifact@v4
         with:
           name: Drawio-${{ matrix.platform }}-${{ matrix.arch }}
