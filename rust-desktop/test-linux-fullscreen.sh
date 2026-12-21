@@ -52,15 +52,19 @@ done
 
 wmctrl -ir "$window" -b add,maximized_vert,maximized_horz
 sleep 1
-for _ in {1..3}; do
+xdotool windowactivate --sync "$window"
+for cycle in {1..3}; do
+  echo "Native fullscreen cycle $cycle"
   # Enter native fullscreen independently of document.fullscreenElement.
   wmctrl -ir "$window" -b add,fullscreen
   wait_for_state fullscreen
-  xdotool windowactivate --sync "$window" key Escape
+  xdotool key --clearmodifiers Escape
   wait_for_state windowed
   state=$(xprop -id "$window" _NET_WM_STATE)
   [[ $state == *'_NET_WM_STATE_MAXIMIZED_VERT'* ]]
   [[ $state == *'_NET_WM_STATE_MAXIMIZED_HORZ'* ]]
   kill -0 "$app_pid"
+  # Let GTK and WebKit finish handling Escape before the next native request.
+  sleep 1
 done
 echo 'Linux title bar -> native fullscreen -> Escape -> maximized restore passed'

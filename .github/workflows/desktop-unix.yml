@@ -59,7 +59,15 @@ jobs:
         run: timeout 90s xvfb-run -a bash rust-desktop/test-linux-close.sh rust-desktop/target/release/Drawio
       - name: Linux title bar and fullscreen smoke test
         if: runner.os == 'Linux'
-        run: timeout 90s xvfb-run -a -s '-screen 0 1280x720x24' bash rust-desktop/test-linux-fullscreen.sh rust-desktop/target/release/Drawio
+        run: timeout 90s xvfb-run -a -s '-screen 0 1280x720x24' bash -x rust-desktop/test-linux-fullscreen.sh rust-desktop/target/release/Drawio
+      - name: Preserve Linux smoke-test diagnostics
+        if: failure() && runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Drawio-Linux-diagnostics
+          path: |
+            rust-desktop/target/release/Drawio
+            /tmp/drawio-*.log
       - name: Package and validate
         run: python3 rust-desktop/package_unix.py --binary rust-desktop/target/release/Drawio --arch '${{ matrix.arch }}'
       - uses: actions/upload-artifact@v4
