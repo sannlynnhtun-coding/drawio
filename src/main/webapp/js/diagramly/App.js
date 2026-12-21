@@ -9113,7 +9113,7 @@ App.prototype.updateHeader = function()
 		this.dependsOnLanguage(mxUtils.bind(this, function()
 		{
 			this.fname.setAttribute('title', mxResources.get('rename'));
-			this.fullscreenElement.setAttribute('title', mxResources.get('fullscreen'));
+			this.fullscreenElement.setAttribute('title', mxResources.get('fullscreen') + ' (Escape)');
 			toggleElement.setAttribute('title', mxResources.get('collapseExpand'));
 			toggleFormatElement.setAttribute('title', mxResources.get('format') + ' (' + Editor.ctrlKey + '+' + Editor.shiftKey + '+P)');
 		}));

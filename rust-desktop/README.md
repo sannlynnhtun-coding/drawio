@@ -11,12 +11,33 @@ cargo run --locked --manifest-path rust-desktop/Cargo.toml
 ```
 
 The first build needs Cargo dependencies. Once built, the editor works offline.
+Exit fullscreen with **Escape** or the same fullscreen control used to enter it.
+In the toolbar's panel-hiding mode, Escape first finishes an active editing or
+dialog interaction; press Escape again to restore the panels.
+On Linux, the window manager draws the title bar and its window buttons.
+Escape also exits native window-manager fullscreen, preserving a previously
+maximized window. The editor still receives Escape for its usual interactions.
+Editor layout updates resize the GTK content without moving the native window.
 Use **File → Open From → Device** to open a local diagram and **File → Save As**
 to save a copy. Test with a disposable diagram before editing an original.
 
 ```powershell
 cargo test --locked --manifest-path rust-desktop/Cargo.toml
 ```
+
+The fullscreen behavioral regression checks run against both the source action
+and the shipped JavaScript bundle (Node.js 18+):
+
+```powershell
+node --test rust-desktop/tests/fullscreen.test.cjs
+```
+
+For a Windows GUI check, make an unsaved change in a disposable diagram, enter
+and exit fullscreen repeatedly using the menu and toolbar, and verify Escape,
+dialog/text-edit cancellation, and undo still work. Repeat from a maximized
+window opened with a `.drawio` file. Test the production startup without `dev=1`;
+the desktop loads `src/main/webapp/js/app.min.js`, so changes to editor sources
+must also reach that bundle before rebuilding the desktop.
 
 The Windows executable requires WebView2. For a build that includes the runtime, use
 the instructions below.

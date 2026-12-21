@@ -470,48 +470,90 @@
 		rulerAction.setToggleAction(true);
 		rulerAction.setSelectedCallback(function() { return editorUi.isRulerVisible(); });
 		
-        var fullscreenAction = editorUi.actions.addAction('fullscreen', function()
+		(function(editorUi)
 		{
-			if (urlParams['embedInline'] == '1')
+			var fullscreenNode = (mxUtils.isAncestorNode(document.body, editorUi.container)) ?
+				editorUi.container : editorUi.editor.graph.container;
+			var syncFullscreen = function()
 			{
-				editorUi.setInlineFullscreen(!Editor.inlineFullscreen);
-			}
-			else
-			{
-				var node = (mxUtils.isAncestorNode(document.body, editorUi.container)) ?
-					editorUi.container : editorUi.editor.graph.container;
-			
-				if (node != null)
+				var active = document.fullscreenElement != null;
+
+				if (fullscreenNode != null)
 				{
-					// Root class replaces html:has(.geFullscreen) in the CSS, which
-					// restyled the page after every change of the DOM
-					if (document.fullscreenElement == null)
+					fullscreenNode.classList.toggle('geFullscreen', active);
+				}
+
+				document.documentElement.classList.toggle('geFullscreen', active);
+				fullscreenAction.fireEvent(new mxEventObject('stateChanged'));
+			};
+			var fullscreenError = function(error)
+			{
+				syncFullscreen();
+				editorUi.handleError(error);
+			};
+			var fullscreenAction = editorUi.actions.addAction('fullscreen', function()
+			{
+				if (urlParams['embedInline'] == '1')
+				{
+					editorUi.setInlineFullscreen(!Editor.inlineFullscreen);
+				}
+				else
+				{
+					if (fullscreenNode != null)
 					{
-						document.body.requestFullscreen();
-						node.classList.add('geFullscreen');
-						document.documentElement.classList.add('geFullscreen');
-					}
-					else
-					{
-						document.exitFullscreen();
-						node.classList.remove('geFullscreen');
-						document.documentElement.classList.remove('geFullscreen');
+						try
+						{
+							var result = (document.fullscreenElement == null) ?
+								document.body.requestFullscreen() : document.exitFullscreen();
+							Promise.resolve(result).then(syncFullscreen, fullscreenError);
+						}
+						catch (error)
+						{
+							fullscreenError(error);
+						}
 					}
 				}
-			}
-		});
+			});
 
-		fullscreenAction.visible = urlParams['embedInline'] == '1' ||
-			(window == window.top && document.fullscreenEnabled &&
-			document.body.requestFullscreen != null);
-		fullscreenAction.setToggleAction(true);
-		
-		fullscreenAction.setSelectedCallback(function()
-		{
-			return urlParams['embedInline'] == '1' ? 
-				Editor.inlineFullscreen :
-				document.fullscreenElement != null;
-		});
+			fullscreenAction.visible = urlParams['embedInline'] == '1' ||
+				(window == window.top && document.fullscreenEnabled &&
+				document.body.requestFullscreen != null);
+			fullscreenAction.setToggleAction(true);
+			
+			fullscreenAction.setSelectedCallback(function()
+			{
+				return urlParams['embedInline'] == '1' ?
+					Editor.inlineFullscreen :
+					document.fullscreenElement != null;
+			});
+
+			// WebView hosts do not always provide the browser's Escape-to-exit shortcut.
+			var exitFullscreen = function(evt)
+			{
+				if (evt.keyCode == 27 && urlParams['embedInline'] != '1')
+				{
+					if (document.fullscreenElement != null)
+					{
+						fullscreenAction.funct();
+						mxEvent.consume(evt);
+					}
+					else if (editorUi.fullscreenMode && editorUi.fullscreenElement != null &&
+						editorUi.dialog == null && !editorUi.isEscapeHandled(evt))
+					{
+						editorUi.fullscreenElement.click();
+						mxEvent.consume(evt);
+					}
+				}
+			};
+
+			mxEvent.addListener(document, 'fullscreenchange', syncFullscreen);
+			document.addEventListener('keydown', exitFullscreen, true);
+			editorUi.destroyFunctions.push(function()
+			{
+				mxEvent.removeListener(document, 'fullscreenchange', syncFullscreen);
+				document.removeEventListener('keydown', exitFullscreen, true);
+			});
+		})(editorUi);
 
         var lightModeAction = editorUi.actions.put('lightMode', new Action('light', function(e)
         {

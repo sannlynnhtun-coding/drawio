@@ -192,6 +192,8 @@ impl Desktop {
         let web = builder.build(window)?;
         #[cfg(target_os = "linux")]
         let web = builder.build(&linux::parent(window)?)?;
+        #[cfg(target_os = "linux")]
+        linux::configure_window(&web, window);
         Ok(Self { _web: web })
     }
 }
@@ -201,11 +203,11 @@ impl Render for Desktop {
         #[cfg(target_os = "linux")]
         {
             let size = _window.viewport_size();
-            let _ = self._web.set_bounds(wry::Rect {
-                position: wry::dpi::LogicalPosition::new(0, 0).into(),
-                size: wry::dpi::LogicalSize::new(f64::from(size.width), f64::from(size.height))
-                    .into(),
-            });
+            linux::resize(
+                &self._web,
+                f64::from(size.width) as i32,
+                f64::from(size.height) as i32,
+            );
         }
         div().size_full()
     }

@@ -38,6 +38,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Editor fullscreen regression tests
+        run: node --test rust-desktop/tests/fullscreen.test.cjs
       - name: Install Linux build dependencies
         if: runner.os == 'Linux'
         run: |
@@ -47,7 +49,7 @@ jobs:
             libxcb1-dev libxcb-shape0-dev libxcb-xfixes0-dev libxcb-randr0-dev \
             libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libvulkan-dev \
             libfontconfig1-dev libasound2-dev libssl-dev libzstd-dev \
-            desktop-file-utils dpkg-dev xvfb xdotool wmctrl openbox mesa-vulkan-drivers
+            desktop-file-utils dpkg-dev xvfb xdotool x11-utils wmctrl openbox mesa-vulkan-drivers
       - name: Build and test
         run: |
           cargo build --release --locked --manifest-path rust-desktop/Cargo.toml
@@ -55,6 +57,9 @@ jobs:
       - name: Linux close and cancel smoke test
         if: runner.os == 'Linux'
         run: timeout 90s xvfb-run -a bash rust-desktop/test-linux-close.sh rust-desktop/target/release/Drawio
+      - name: Linux title bar and fullscreen smoke test
+        if: runner.os == 'Linux'
+        run: timeout 90s xvfb-run -a -s '-screen 0 1280x720x24' bash rust-desktop/test-linux-fullscreen.sh rust-desktop/target/release/Drawio
       - name: Package and validate
         run: python3 rust-desktop/package_unix.py --binary rust-desktop/target/release/Drawio --arch '${{ matrix.arch }}'
       - uses: actions/upload-artifact@v4

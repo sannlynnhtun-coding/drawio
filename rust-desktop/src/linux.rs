@@ -1,7 +1,9 @@
-use gpui_kit::{App, Application, Window, WindowingModes};
+use gpui_kit::{App, Application, Window, WindowDecorations, WindowingModes};
+use gtk::prelude::*;
 use wry::raw_window_handle::{
     HandleError, HasWindowHandle, RawWindowHandle, WindowHandle, XlibWindowHandle,
 };
+use wry::{WebView, WebViewExtUnix};
 
 pub fn application() -> Application {
     // Both GPUI and the embedded GTK view must use the same X11 server.
@@ -25,6 +27,34 @@ pub fn pump_events(cx: &App) {
         }
     })
     .detach();
+}
+
+pub fn configure_window(web: &WebView, window: &Window) {
+    let view = web.webview();
+    if let Some(toplevel) = view
+        .toplevel()
+        .and_then(|widget| widget.downcast::<gtk::Window>().ok())
+    {
+        toplevel.set_decorated(true);
+        let weak_window = toplevel.downgrade();
+        view.connect_key_press_event(move |_, event| {
+            if event.keyval().name().as_deref() == Some("Escape") {
+                if let Some(window) = weak_window.upgrade() {
+                    window.unfullscreen();
+                }
+            }
+            gtk::glib::Propagation::Proceed
+        });
+    }
+    // GTK adopts the X11 window, so reapply its frame after GTK has realized it.
+    window.request_decorations(WindowDecorations::Server);
+}
+
+pub fn resize(web: &WebView, width: i32, height: i32) {
+    // GPUI owns native geometry; Wry's set_bounds also moves this top-level window.
+    if let Some(toplevel) = web.webview().toplevel() {
+        toplevel.size_allocate(&gtk::Allocation::new(0, 0, width, height));
+    }
 }
 
 pub struct Parent(XlibWindowHandle);
