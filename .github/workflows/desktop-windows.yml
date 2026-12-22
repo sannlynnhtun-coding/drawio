@@ -1,0 +1,37 @@
+name: Desktop Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths:
+      - 'rust-desktop/**'
+      - 'src/main/webapp/**'
+      - '.github/workflows/desktop-windows.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - name: Editor fullscreen regression tests
+        run: node --test rust-desktop/tests/fullscreen.test.cjs
+      - name: Windows release build and unit tests
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do call "%%i\Common7\Tools\VsDevCmd.bat" -no_logo -arch=amd64 -host_arch=amd64
+          if errorlevel 1 exit /b 1
+          cargo build --release --locked --target x86_64-pc-windows-msvc --manifest-path rust-desktop/Cargo.toml
+          if errorlevel 1 exit /b 1
+          cargo test --release --locked --target x86_64-pc-windows-msvc --manifest-path rust-desktop/Cargo.toml
+          if errorlevel 1 exit /b 1
