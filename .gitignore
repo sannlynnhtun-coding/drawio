@@ -2,6 +2,7 @@ bin
 build
 classes
 node_modules
+/work/
 .vscode/settings.json
 src/main/webapp/WEB-INF/lib/animal-sniffer-annotations-*.jar
 src/main/webapp/WEB-INF/lib/annotations-*.jar
